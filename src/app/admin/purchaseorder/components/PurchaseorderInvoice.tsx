@@ -1310,17 +1310,17 @@ export const PurchaseorderInvoice: React.FC<PurchaseorderInvoiceProps> = ({
                 <div className="d-flex justify-content-end mb-4">
                   <div className="text-end" style={{ fontSize: "12px" }}>
                     <div className="fst-italic text-muted">E. & O.E.</div>
-                    <div className="fw-bold text-dark">For {companyTitle}</div>
+                    <div className="fw-bold text-dark">For {vendorName}</div>
                   </div>
                 </div>
 
-                {/* Signatures Bar: VENDOR SIGNATURE on Left, Approved By on Right */}
+                {/* Signatures Bar: CUSTOMER SIGNATURE on Left, Authorized Signatory on Right */}
                 <div className="d-flex justify-content-between align-items-end pt-5">
                   <div className="fw-bold text-uppercase" style={{ fontSize: "12px", letterSpacing: "0.5px" }}>
-                    VENDOR SIGNATURE
+                    CUSTOMER SIGNATURE
                   </div>
                   <div className="fw-bold text-end" style={{ fontSize: "12px" }}>
-                    Approved By
+                    Authorized Signatory
                   </div>
                 </div>
               </div>
