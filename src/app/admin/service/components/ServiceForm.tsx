@@ -250,7 +250,6 @@ const ServiceForm: React.FC<ServiceFormProps> = ({ mode, recordId }) => {
 
     if (!catId) errors.category_id = "Category is required";
     if (!formData.name?.trim()) errors.name = "Service name is required";
-    if (!formData.hsn_code?.trim()) errors.hsn_code = "HSN/SAC is required";
 
     if (Object.keys(errors).length > 0) {
       setValidationErrors(errors);
@@ -345,9 +344,7 @@ const ServiceForm: React.FC<ServiceFormProps> = ({ mode, recordId }) => {
                   </Col>
 
                   <Col md={6}>
-                    <FormLabel className="fw-semibold">
-                      HSN/SAC <span className="text-danger">*</span>
-                    </FormLabel>
+                    <FormLabel className="fw-semibold">HSN/SAC</FormLabel>
                     <FormControl
                       type="text"
                       placeholder="Enter HSN/SAC..."

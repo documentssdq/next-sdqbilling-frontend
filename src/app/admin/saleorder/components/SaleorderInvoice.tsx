@@ -140,7 +140,7 @@ export const SaleorderInvoice: React.FC<SaleorderInvoiceProps> = ({
   const effectiveId = orderId || saleId;
   const initialData = initialOrder || initialSale || null;
   const dispatch = useAppDispatch();
-  const { setting } = useSettingsContext();
+  const { setting, settings } = useSettingsContext();
 
   const [loadedRecord, setLoadedRecord] = useState<SaleorderRecord | null>(initialData);
   const [loading, setLoading] = useState<boolean>(false);
@@ -336,7 +336,58 @@ export const SaleorderInvoice: React.FC<SaleorderInvoiceProps> = ({
   const companyAddressLine1 = setting("general.website_address", "");
   const companyGstin = setting("general.gstin", "");
   const companyEmail = setting("general.support_email", "");
-  const companyPhone = setting("general.phone", "");
+  const rawCompanyPhone = useMemo(() => {
+    // 1. Direct setting lookups for common keys
+    const direct =
+      setting("general.phone", "") ||
+      setting("general.phone_number", "") ||
+      setting("general.phone_no", "") ||
+      setting("general.company_phone", "") ||
+      setting("general.mobile", "") ||
+      setting("general.mobile_no", "") ||
+      setting("general.mobile_number", "") ||
+      setting("general.contact", "") ||
+      setting("general.contact_no", "") ||
+      setting("general.contact_number", "") ||
+      setting("general.telephone", "") ||
+      setting("general.tel", "") ||
+      setting("phone", "") ||
+      setting("phone_number", "") ||
+      setting("phone_no", "") ||
+      setting("mobile", "") ||
+      setting("contact", "") ||
+      (typeof process !== "undefined" && process.env?.NEXT_PUBLIC_PHONE) ||
+      "";
+    if (direct && String(direct).trim()) return String(direct).trim();
+
+    // 2. Scan through dynamic settings list if available
+    if (Array.isArray(settings) && settings.length > 0) {
+      const found = settings.find((s: any) => {
+        const k = String(s.key || "").toLowerCase();
+        const d = String(s.displayName || "").toLowerCase();
+        return (
+          k.includes("phone") ||
+          k.includes("mobile") ||
+          k.includes("contact") ||
+          d.includes("phone") ||
+          d.includes("mobile") ||
+          d.includes("contact")
+        );
+      });
+      if (found && found.value && String(found.value).trim()) {
+        return String(found.value).trim();
+      }
+    }
+
+    return "";
+  }, [setting, settings]);
+
+  const companyPhone = useMemo(() => {
+    if (!rawCompanyPhone) return "";
+    return String(rawCompanyPhone)
+      .replace(/^(phone|mobile|contact|tel|ph)\s*[:.-]?\s*/i, "")
+      .trim();
+  }, [rawCompanyPhone]);
 
   // Company Logo from settings
   const rawCompanyLogo =
@@ -1005,14 +1056,12 @@ export const SaleorderInvoice: React.FC<SaleorderInvoiceProps> = ({
                               <span className="fw-semibold">GSTIN/UIN :</span> {companyGstin}
                             </div>
                           )}
+                          <div>
+                            <span className="fw-semibold">Phone :</span> {companyPhone}
+                          </div>
                           {companyEmail && (
                             <div>
                               <span className="fw-semibold">E-mail :</span> {companyEmail}
-                            </div>
-                          )}
-                          {companyPhone && (
-                            <div>
-                              <span className="fw-semibold">Phone :</span> {companyPhone}
                             </div>
                           )}
                         </div>
@@ -1033,14 +1082,12 @@ export const SaleorderInvoice: React.FC<SaleorderInvoiceProps> = ({
                             <span className="fw-semibold">GSTIN/UIN :</span> {companyGstin}
                           </div>
                         )}
+                        <div>
+                          <span className="fw-semibold">Phone :</span> {companyPhone}
+                        </div>
                         {companyEmail && (
                           <div>
                             <span className="fw-semibold">E-mail :</span> {companyEmail}
-                          </div>
-                        )}
-                        {companyPhone && (
-                          <div>
-                            <span className="fw-semibold">Phone :</span> {companyPhone}
                           </div>
                         )}
                       </div>

@@ -947,10 +947,10 @@ export const PurchaseorderInvoice: React.FC<PurchaseorderInvoiceProps> = ({
                 {/* Middle Two-Column Grid: TO (Vendor) & Proforma Details */}
                 <table className="w-100" style={{ borderCollapse: "collapse", tableLayout: "fixed" }}>
                   <tbody>
-                    <tr style={{ height: "25%" }}>
-                      {/* Left Column: TO (Vendor/Party Details) spanning all 4 rows */}
+                    <tr style={{ height: "33.33%" }}>
+                      {/* Left Column: TO (Vendor/Party Details) spanning all 3 rows */}
                       <td
-                        rowSpan={4}
+                        rowSpan={3}
                         className="po-border-right po-border-bottom p-3 text-dark"
                         style={{ width: "50%", verticalAlign: "top" }}
                       >
@@ -991,7 +991,7 @@ export const PurchaseorderInvoice: React.FC<PurchaseorderInvoiceProps> = ({
                       </td>
                     </tr>
 
-                    <tr style={{ height: "25%" }}>
+                    <tr style={{ height: "33.33%" }}>
                       {/* Row 2 Right: Order Date */}
                       <td
                         className="px-3 py-2 fw-bold po-border-right po-border-bottom"
@@ -1007,7 +1007,7 @@ export const PurchaseorderInvoice: React.FC<PurchaseorderInvoiceProps> = ({
                       </td>
                     </tr>
 
-                    <tr style={{ height: "25%" }}>
+                    <tr style={{ height: "33.33%" }} className="po-border-bottom">
                       {/* Row 3 Right: Vendor Bill No. */}
                       <td
                         className="px-3 py-2 fw-bold po-border-right po-border-bottom"
@@ -1020,22 +1020,6 @@ export const PurchaseorderInvoice: React.FC<PurchaseorderInvoiceProps> = ({
                         style={{ width: "27.5%", verticalAlign: "middle" }}
                       >
                         {activeRecord?.invoice_no ? activeRecord.invoice_no : "—"}
-                      </td>
-                    </tr>
-
-                    <tr style={{ height: "25%" }} className="po-border-bottom">
-                      {/* Row 4 Right: Delivery Date */}
-                      <td
-                        className="px-3 py-2 fw-bold po-border-right po-border-bottom"
-                        style={{ width: "22.5%", verticalAlign: "middle" }}
-                      >
-                        Delivery Date
-                      </td>
-                      <td
-                        className="px-3 py-2 po-border-bottom"
-                        style={{ width: "27.5%", verticalAlign: "middle" }}
-                      >
-                        {formatOrderDate(activeRecord?.due_date)}
                       </td>
                     </tr>
                   </tbody>

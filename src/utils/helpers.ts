@@ -77,8 +77,8 @@ export const abbreviatedNumber = (val: number) => {
 };
 
 /**
- * Formats a service reference as "Service Name - Category Name - Subcategory Name".
- * Safely omits missing category or subcategory parts without leaving stray hyphens.
+ * Formats a service reference as "Service Name - Subcategory Name - Category Name - Description".
+ * Safely omits missing parts without leaving stray hyphens.
  */
 export const formatServiceDisplayLabel = (
   serviceOrId: any,
@@ -156,6 +156,21 @@ export const formatServiceDisplayLabel = (
     subcategoryList,
   );
 
-  const parts = [serviceName, categoryName, subcategoryName].filter(Boolean);
+  const serviceDescription = String(
+    (typeof serviceObj.description === "string" && serviceObj.description.trim()
+      ? serviceObj.description
+      : typeof matchedFromList?.description === "string"
+        ? matchedFromList.description
+        : "") || ""
+  )
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const parts = [
+    serviceName,
+    subcategoryName,
+    categoryName,
+    serviceDescription,
+  ].filter(Boolean);
   return parts.length > 0 ? parts.join(" - ") : fallbackLabel;
 };

@@ -72,31 +72,6 @@ const formatDateForInput = (d?: string | Date | null) => {
   }
 };
 
-const addOneMonth = (dateStr: string) => {
-  if (!dateStr) return "";
-  try {
-    const [year, month, day] = dateStr.split("-").map(Number);
-    if (!year || !month || !day) {
-      const d = new Date(dateStr);
-      d.setMonth(d.getMonth() + 1);
-      return d.toISOString().split("T")[0];
-    }
-    let targetMonth = month + 1;
-    let targetYear = year;
-    if (targetMonth > 12) {
-      targetMonth = 1;
-      targetYear += 1;
-    }
-    const daysInTargetMonth = new Date(targetYear, targetMonth, 0).getDate();
-    const targetDay = Math.min(day, daysInTargetMonth);
-    const mStr = String(targetMonth).padStart(2, "0");
-    const dStr = String(targetDay).padStart(2, "0");
-    return `${targetYear}-${mStr}-${dStr}`;
-  } catch {
-    return "";
-  }
-};
-
 const PurchaseForm: React.FC<PurchaseFormProps> = ({ mode, recordId }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -133,7 +108,9 @@ const PurchaseForm: React.FC<PurchaseFormProps> = ({ mode, recordId }) => {
   // Read purchase prefix from website settings
   const { setting } = useSettingsContext();
   const purchasePrefix = useMemo(() => {
-    const raw = setting("prefixes.purchase") || "BILL/P";
+    const raw =
+      setting("prefixes.purchase") ||
+      "BILL/P";
     return String(raw).replace(/\/+$/, "").trim() || "BILL/P";
   }, [setting]);
 
@@ -157,7 +134,6 @@ const PurchaseForm: React.FC<PurchaseFormProps> = ({ mode, recordId }) => {
 
   const [formData, setFormData] = useState<PurchaseRecord>(() => {
     const today = new Date().toISOString().split("T")[0];
-    const initialDueDate = addOneMonth(today);
     let initialFY = getFinancialYear(today);
     if (typeof window !== "undefined") {
       try {
@@ -171,7 +147,14 @@ const PurchaseForm: React.FC<PurchaseFormProps> = ({ mode, recordId }) => {
     }
     const initialPrefix =
       typeof window !== "undefined"
-        ? String(getGlobalSetting("prefixes.purchase")).replace(/\/+$/, "").trim()
+        ? String(
+            getGlobalSetting("prefixes.purchase") ||
+              getGlobalSetting("purchase.prefix") ||
+              getGlobalSetting("general.purchase_prefix") ||
+              "BILL/P"
+          )
+            .replace(/\/+$/, "")
+            .trim() || "BILL/P"
         : "BILL/P";
 
     return {
@@ -184,7 +167,6 @@ const PurchaseForm: React.FC<PurchaseFormProps> = ({ mode, recordId }) => {
       tax_type: "GST",
       tax_percentage: 0,
       invoice_date: today,
-      due_date: mode === "add" ? initialDueDate : "",
       invoice_no: "",
       total_amount: 0,
       discount_type: "fixed",
@@ -315,7 +297,6 @@ const PurchaseForm: React.FC<PurchaseFormProps> = ({ mode, recordId }) => {
         tax_type: currentRecord.tax_type || "GST",
         tax_percentage: taxPct,
         invoice_date: invDate,
-        due_date: formatDateForInput(currentRecord.due_date),
         invoice_no: currentRecord.invoice_no || "",
         total_amount: Number(currentRecord.total_amount) || 0,
         discount_type: currentRecord.discount_type || "fixed",
@@ -717,7 +698,6 @@ const PurchaseForm: React.FC<PurchaseFormProps> = ({ mode, recordId }) => {
         fin_year: effectiveFY,
       };
       if (!isEdit) {
-        updated.due_date = addOneMonth(dateVal);
         if (!prev.purchase_no || prev.purchase_no.startsWith(`${purchasePrefix}/`)) {
           updated.purchase_no = generateDefaultPurchaseNo(purchaseRecords, dateVal, effectiveFY, purchasePrefix);
         }
@@ -804,7 +784,6 @@ const PurchaseForm: React.FC<PurchaseFormProps> = ({ mode, recordId }) => {
         tax_type: formData.tax_type || "GST",
         tax_percentage: Number(formData.tax_percentage) || 0,
         invoice_date: formData.invoice_date,
-        due_date: formData.due_date || null,
         invoice_no: formData.invoice_no ? formData.invoice_no.trim() : "",
         total_amount: formData.total_amount || 0,
         discount_type: formData.discount_type || "fixed",
@@ -970,7 +949,6 @@ const PurchaseForm: React.FC<PurchaseFormProps> = ({ mode, recordId }) => {
           currency_id: cId || "",
           tax_type: taxType,
           tax_percentage: taxPct,
-          due_date: formatDateForInput(targetPo.due_date) || prev.due_date,
           invoice_no: targetPo.invoice_no || targetPo.reference_no || "",
           discount_type: targetPo.discount_type || "fixed",
           discount: Number(targetPo.discount) || 0,
@@ -1011,7 +989,6 @@ const PurchaseForm: React.FC<PurchaseFormProps> = ({ mode, recordId }) => {
       currency_id: "",
       tax_type: "GST",
       tax_percentage: 0,
-      due_date: addOneMonth(prev.invoice_date || new Date().toISOString().split("T")[0]),
       invoice_no: "",
       total_amount: 0,
       discount_type: "fixed",
@@ -1248,7 +1225,7 @@ const PurchaseForm: React.FC<PurchaseFormProps> = ({ mode, recordId }) => {
                 </FormLabel>
                 <FormControl
                   type="text"
-                  placeholder={`e.g. ${purchasePrefix}/2026-2027/1`}
+                  placeholder={`e.g. ${purchasePrefix}/0001/${formData.fin_year || "2026-2027"}`}
                   value={formData.purchase_no || ""}
                   onChange={(e) => handleFieldChange("purchase_no", e.target.value)}
                   isInvalid={!!validationErrors.purchase_no}
@@ -1279,7 +1256,7 @@ const PurchaseForm: React.FC<PurchaseFormProps> = ({ mode, recordId }) => {
               </Col>
 
               {/* Invoice Date */}
-              <Col lg={2} md={4}>
+              <Col lg={3} md={6}>
                 <FormLabel className="fw-semibold">
                   Invoice Date <span className="text-danger">*</span>
                 </FormLabel>
@@ -1294,18 +1271,8 @@ const PurchaseForm: React.FC<PurchaseFormProps> = ({ mode, recordId }) => {
                 )}
               </Col>
 
-              {/* Due Date */}
-              <Col lg={2} md={4}>
-                <FormLabel className="fw-semibold">Due Date</FormLabel>
-                <FormControl
-                  type="date"
-                  value={formData.due_date || ""}
-                  onChange={(e) => handleFieldChange("due_date", e.target.value)}
-                />
-              </Col>
-
               {/* Vendor Bill No */}
-              <Col lg={2} md={4}>
+              <Col lg={3} md={6}>
                 <FormLabel className="fw-semibold">Vendor Bill No</FormLabel>
                 <FormControl
                   type="text"

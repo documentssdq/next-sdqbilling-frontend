@@ -24,9 +24,11 @@ import taxrateReducer from "./slices/admin/taxrateSlice";
 import financialYearReducer from "./slices/admin/financialYearSlice";
 import purchaseorderReducer from "./slices/admin/purchaseorderSlice";
 import saleorderReducer from "./slices/admin/saleorderSlice";
+import saleReducer from "./slices/admin/saleSlice";
 
 export const store = configureStore({
   reducer: {
+    sale: saleReducer,
     saleorder: saleorderReducer,
     purchaseorder: purchaseorderReducer,
     financialYear: financialYearReducer,

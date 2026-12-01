@@ -101,18 +101,27 @@ export const generateDefaultPurchaseNo = (
   customFinYear?: string,
   customPrefix: string = "BILL/P"
 ) => {
-  const cleanPrefix = (customPrefix || "BILL/P").replace(/\/+$/, "").trim();
+  const cleanPrefix = (customPrefix || "BILL/P").replace(/\/+$/, "").trim() || "BILL/P";
   const fy = (customFinYear && customFinYear !== "All")
     ? customFinYear
     : getFinancialYear(targetDate);
-  const prefix = `${cleanPrefix}/${fy}/`;
   const escaped = cleanPrefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const regex = new RegExp(`^${escaped}/${fy}/(\\d+)$`, "i");
+  const escapedFy = fy.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const newRegex = new RegExp(`^${escaped}/(\\d+)/${escapedFy}$`, "i");
+  const legacyRegex = new RegExp(`^${escaped}/${escapedFy}/(\\d+)$`, "i");
 
+  let fyCount = 0;
   let maxSeq = 0;
+  const existingNumbers = new Set<string>();
+
   for (const r of records) {
+    const recordFy = r.fin_year?.trim() || (r.invoice_date ? getFinancialYear(r.invoice_date) : "");
+    if (recordFy === fy) {
+      fyCount++;
+    }
     if (r.purchase_no) {
-      const match = r.purchase_no.match(regex);
+      existingNumbers.add(r.purchase_no.trim().toUpperCase());
+      const match = r.purchase_no.match(newRegex) || r.purchase_no.match(legacyRegex);
       if (match && match[1]) {
         const num = parseInt(match[1], 10);
         if (!isNaN(num) && num > maxSeq) {
@@ -121,7 +130,14 @@ export const generateDefaultPurchaseNo = (
       }
     }
   }
-  return `${prefix}${maxSeq + 1}`;
+
+  let seq = Math.max(fyCount, maxSeq) + 1;
+  let candidate = `${cleanPrefix}/${String(seq).padStart(4, "0")}/${fy}`;
+  while (existingNumbers.has(candidate.toUpperCase())) {
+    seq += 1;
+    candidate = `${cleanPrefix}/${String(seq).padStart(4, "0")}/${fy}`;
+  }
+  return candidate;
 };
 
 export const fetchFinancialYears = createAsyncThunk<

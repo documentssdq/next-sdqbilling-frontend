@@ -206,15 +206,11 @@ const SaleorderListContent = () => {
       const term = searchTerm.toLowerCase();
       const customerName = getCustomerName(r).toLowerCase();
       const orderNo = (r.sale_order_no || r.sale_no || "").toLowerCase();
-      const invoiceNo = (r.invoice_no || r.reference_no || "").toLowerCase();
-      const challanDate = formatDate(r.challan_date).toLowerCase();
       const remarks = (r.remarks || "").toLowerCase();
       const finYear = (r.fin_year || "").toLowerCase();
 
       const matchesSearch =
         orderNo.includes(term) ||
-        invoiceNo.includes(term) ||
-        challanDate.includes(term) ||
         remarks.includes(term) ||
         finYear.includes(term) ||
         customerName.includes(term);
@@ -295,20 +291,6 @@ const SaleorderListContent = () => {
         </div>
       ),
     }),
-    // columnHelper.accessor("challan_date", {
-    //   header: "Challan Date",
-    //   cell: ({ row }) => (
-    //     <div className="text-secondary fs-13">{formatDate(row.original.challan_date)}</div>
-    //   ),
-    // }),
-    // columnHelper.accessor("invoice_no", {
-    //   header: "Challan No",
-    //   cell: ({ row }) => (
-    //     <div className="text-muted fs-13 font-monospace">
-    //       {row.original.invoice_no || row.original.reference_no || "—"}
-    //     </div>
-    //   ),
-    // }),
     columnHelper.accessor("final_amount", {
       header: "Final Amount",
       cell: ({ row }) => {
@@ -507,7 +489,7 @@ const SaleorderListContent = () => {
               <input
                 type="text"
                 className="form-control"
-                placeholder="Search proforma #, FY, customer, ref #..."
+                placeholder="Search proforma #, FY, customer..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -544,9 +526,6 @@ const SaleorderListContent = () => {
                         "Tax Type",
                         "Tax Rate (%)",
                         "Invoice Date",
-                        "Due Date",
-                        "Challan Date",
-                        "Challan No",
                         "Subtotal",
                         "Discount Amount",
                         "Tax Amount",
@@ -564,9 +543,6 @@ const SaleorderListContent = () => {
                         r.tax_type || "GST",
                         r.tax_percentage || 0,
                         formatDate(r.invoice_date),
-                        formatDate(r.due_date),
-                        formatDate(r.challan_date),
-                        r.invoice_no || r.reference_no || "",
                         r.total_amount || 0,
                         r.discount_amount || 0,
                         r.tax_amount || 0,

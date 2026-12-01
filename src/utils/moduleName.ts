@@ -20,6 +20,8 @@ const CANONICAL_ALIASES: Record<string, string> = {
   purchaseorders: "purchaseorder",
   saleorder: "saleorder",
   saleorders: "saleorder",
+  sale: "sale",
+  sales: "sale",
   party: "partys",
   partys: "partys",
   parties: "partys",

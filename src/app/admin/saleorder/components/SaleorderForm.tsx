@@ -66,31 +66,6 @@ const formatDateForInput = (d?: string | Date | null) => {
   }
 };
 
-const addOneMonth = (dateStr: string) => {
-  if (!dateStr) return "";
-  try {
-    const [year, month, day] = dateStr.split("-").map(Number);
-    if (!year || !month || !day) {
-      const d = new Date(dateStr);
-      d.setMonth(d.getMonth() + 1);
-      return d.toISOString().split("T")[0];
-    }
-    let targetMonth = month + 1;
-    let targetYear = year;
-    if (targetMonth > 12) {
-      targetMonth = 1;
-      targetYear += 1;
-    }
-    const daysInTargetMonth = new Date(targetYear, targetMonth, 0).getDate();
-    const targetDay = Math.min(day, daysInTargetMonth);
-    const mStr = String(targetMonth).padStart(2, "0");
-    const dStr = String(targetDay).padStart(2, "0");
-    return `${targetYear}-${mStr}-${dStr}`;
-  } catch {
-    return "";
-  }
-};
-
 const SaleorderForm: React.FC<SaleorderFormProps> = ({ mode, recordId }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -122,7 +97,9 @@ const SaleorderForm: React.FC<SaleorderFormProps> = ({ mode, recordId }) => {
   // Read sale order prefix from website settings using prefixes.saleorder
   const { setting } = useSettingsContext();
   const saleorderPrefix = useMemo(() => {
-    const raw = setting("prefixes.saleorder") || setting("prefixes.sale_order") || "SO";
+    const raw =
+      setting("prefixes.saleorder") ||
+      "SO";
     return String(raw).replace(/\/+$/, "").trim() || "SO";
   }, [setting]);
 
@@ -145,7 +122,6 @@ const SaleorderForm: React.FC<SaleorderFormProps> = ({ mode, recordId }) => {
 
   const [formData, setFormData] = useState<SaleorderRecord>(() => {
     const today = new Date().toISOString().split("T")[0];
-    const initialDueDate = addOneMonth(today);
     let initialFY = getFinancialYear(today);
     if (typeof window !== "undefined") {
       try {
@@ -162,6 +138,7 @@ const SaleorderForm: React.FC<SaleorderFormProps> = ({ mode, recordId }) => {
         ? String(
             getGlobalSetting("prefixes.saleorder") ||
               getGlobalSetting("prefixes.sale_order") ||
+              getGlobalSetting("saleorder.prefix") ||
               "SO"
           )
             .replace(/\/+$/, "")
@@ -181,9 +158,6 @@ const SaleorderForm: React.FC<SaleorderFormProps> = ({ mode, recordId }) => {
       tax_percentage: 0,
       invoice_date: today,
       order_date: today,
-      challan_date: mode === "add" ? today : "",
-      due_date: mode === "add" ? initialDueDate : "",
-      invoice_no: "",
       total_amount: 0,
       discount_type: "fixed",
       discount: 0,
@@ -317,9 +291,6 @@ const SaleorderForm: React.FC<SaleorderFormProps> = ({ mode, recordId }) => {
         tax_percentage: taxPct,
         invoice_date: invDate,
         order_date: invDate,
-        challan_date: formatDateForInput(currentRecord.challan_date),
-        due_date: formatDateForInput(currentRecord.due_date),
-        invoice_no: currentRecord.invoice_no || currentRecord.reference_no || "",
         total_amount: Number(currentRecord.total_amount) || 0,
         discount_type: currentRecord.discount_type || "fixed",
         discount: Number(currentRecord.discount) || 0,
@@ -644,7 +615,6 @@ const SaleorderForm: React.FC<SaleorderFormProps> = ({ mode, recordId }) => {
         fin_year: effectiveFY,
       };
       if (!isEdit) {
-        updated.due_date = addOneMonth(dateVal);
         if (!prev.sale_order_no || prev.sale_order_no.startsWith(`${saleorderPrefix}/`)) {
           const generatedNo = generateDefaultSaleorderNo(
             saleorderRecords,
@@ -745,9 +715,10 @@ const SaleorderForm: React.FC<SaleorderFormProps> = ({ mode, recordId }) => {
     setSubmitting(true);
 
     try {
+      const normalizedOrderNo = (formData.sale_order_no || formData.sale_no)?.trim();
       const payload: SaleorderRecord = {
-        sale_no: (formData.sale_no || formData.sale_order_no)?.trim(),
-        sale_order_no: (formData.sale_order_no || formData.sale_no)?.trim(),
+        sale_no: normalizedOrderNo,
+        sale_order_no: normalizedOrderNo,
         fin_year: formData.fin_year || getFinancialYear(formData.invoice_date || new Date()),
         customer_id: selectedCustomerId,
         currency_id: selectedCurrencyId || null,
@@ -755,9 +726,6 @@ const SaleorderForm: React.FC<SaleorderFormProps> = ({ mode, recordId }) => {
         tax_percentage: Number(formData.tax_percentage) || 0,
         invoice_date: formData.invoice_date,
         order_date: formData.invoice_date,
-        challan_date: formData.challan_date || null,
-        due_date: formData.due_date || null,
-        invoice_no: formData.invoice_no ? formData.invoice_no.trim() : "",
         total_amount: formData.total_amount || 0,
         discount_type: formData.discount_type || "fixed",
         discount: Number(formData.discount) || 0,
@@ -889,7 +857,7 @@ const SaleorderForm: React.FC<SaleorderFormProps> = ({ mode, recordId }) => {
 
           <CardBody className="p-4">
             {/* Row 1: Proforma No, Customer, Invoice Date */}
-            <Row className="g-3 mb-2">
+            <Row className="g-3">
               {/* Proforma No */}
               <Col md={4}>
                 <FormLabel className="fw-semibold d-flex align-items-center justify-content-between mb-1">
@@ -899,8 +867,8 @@ const SaleorderForm: React.FC<SaleorderFormProps> = ({ mode, recordId }) => {
                 </FormLabel>
                 <FormControl
                   type="text"
-                  placeholder={`e.g. ${saleorderPrefix}/2026-2027/1`}
-                  value={formData.sale_order_no || formData.sale_no || ""}
+                  placeholder={`e.g. ${saleorderPrefix}/0001/${formData.fin_year || "2026-2027"}`}
+                  value={formData.sale_order_no ?? formData.sale_no ?? ""}
                   onChange={(e) => handleFieldChange("sale_order_no", e.target.value)}
                   isInvalid={!!validationErrors.sale_order_no}
                 />
@@ -943,40 +911,6 @@ const SaleorderForm: React.FC<SaleorderFormProps> = ({ mode, recordId }) => {
                 {validationErrors.invoice_date && (
                   <div className="text-danger fs-12 mt-1">{validationErrors.invoice_date}</div>
                 )}
-              </Col>
-            </Row>
-
-            {/* Row 2: Challan No., Challan Date, Due Date */}
-            <Row className="g-3">
-              {/* Challan No. */}
-              <Col md={4}>
-                <FormLabel className="fw-semibold">Challan No.</FormLabel>
-                <FormControl
-                  type="text"
-                  placeholder="Enter Challan No"
-                  value={formData.invoice_no || ""}
-                  onChange={(e) => handleFieldChange("invoice_no", e.target.value)}
-                />
-              </Col>
-
-              {/* Challan Date */}
-              <Col md={4}>
-                <FormLabel className="fw-semibold">Challan Date</FormLabel>
-                <FormControl
-                  type="date"
-                  value={formData.challan_date || ""}
-                  onChange={(e) => handleFieldChange("challan_date", e.target.value)}
-                />
-              </Col>
-
-              {/* Due Date */}
-              <Col md={4}>
-                <FormLabel className="fw-semibold">Due Date</FormLabel>
-                <FormControl
-                  type="date"
-                  value={formData.due_date || ""}
-                  onChange={(e) => handleFieldChange("due_date", e.target.value)}
-                />
               </Col>
             </Row>
           </CardBody>

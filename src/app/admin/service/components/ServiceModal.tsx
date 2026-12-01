@@ -257,10 +257,6 @@ const ServiceModal: React.FC<ServiceModalProps> = ({
       errors.name = "Service name is required";
     }
 
-    if (!formData.hsn_code?.trim()) {
-      errors.hsn_code = "HSN/SAC is required";
-    }
-
     if (Object.keys(errors).length > 0) {
       setValidationErrors(errors);
       setErrorMessage("");
@@ -341,9 +337,7 @@ const ServiceModal: React.FC<ServiceModalProps> = ({
             </Col>
 
             <Col sm={3}>
-              <FormLabel className="fw-semibold">
-                HSN/SAC <span className="text-danger">*</span>
-              </FormLabel>
+              <FormLabel className="fw-semibold">HSN/SAC</FormLabel>
               <FormControl
                 type="text"
                 placeholder="Enter HSN/SAC..."
